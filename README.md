@@ -46,6 +46,10 @@ flowchart TD
 git clone <저장소 URL>
 cd study-workflow
 pip install -r requirements.txt
+
+!! 만약 경로가 너무 길다는 빨간색 에러가 뜬다면 
+python -m venv C:\sw-venv
+C:\sw-venv\Scripts\pip.exe install -r requirements.txt
 ```
 
 **API 키 설정:** `.env.example`을 `.env`로 복사하고(Windows: `copy .env.example .env`), Google AI Studio(aistudio.google.com)에서 발급받은 키를 입력합니다.
