@@ -1,10 +1,12 @@
 """3~5단계: 요약 → (분기) 퀴즈 생성 → 복습 일정 → 마크다운 출력"""
+import re
 from datetime import date, timedelta
 
 from llm import ask_json
 
 SYSTEM = "당신은 대학생의 시험 공부를 돕는 조교입니다. 한국어로 간결하고 정확하게 답합니다."
 CONCEPT_THRESHOLD = 3  # 핵심 개념이 이 수 이상이면 객관식, 미만이면 서술형
+CIRCLED = ["①", "②", "③", "④"]
 
 
 def summarize(chapter: dict) -> dict:
@@ -29,7 +31,8 @@ def make_quiz(chapter: dict, info: dict) -> dict:
         prompt = f"""아래 핵심 개념으로 4지선다 객관식 문제 3개를 만드세요.
 {concepts}
 
-JSON 형식: {{"questions": [{{"q": "문제", "choices": ["1","2","3","4"], "answer": "정답 번호와 내용", "explain": "해설"}}]}}"""
+규칙: choices에는 번호 없이 보기 내용만 넣고, answer에는 정답 번호(1~4 중 숫자 하나만)를 넣으세요.
+JSON 형식: {{"questions": [{{"q": "문제", "choices": ["보기1","보기2","보기3","보기4"], "answer": "2", "explain": "해설"}}]}}"""
     else:
         qtype = "서술형"
         prompt = f"""아래 핵심 개념으로 서술형 문제 2개를 만드세요.
@@ -47,21 +50,39 @@ def review_schedule(start: date | None = None) -> list[str]:
     return [f"D+{d} ({(start + timedelta(days=d)).isoformat()})" for d in (1, 3, 7, 14)]
 
 
+def _strip_num(s) -> str:
+    """보기 앞에 모델이 붙인 번호('1.', '2)' 등)를 제거"""
+    return re.sub(r"^\s*\(?\d+[\.\)]\s*", "", str(s))
+
+
 def render_markdown(title: str, results: list[dict], schedule: list[str]) -> str:
-    md = [f"# {title} 학습 노트\n"]
+    md = [f"# 📚 {title} 학습 노트\n", f"> 챕터 {len(results)}개 · 생성일 {date.today()}\n"]
     for r in results:
+        md.append("\n---\n")
         md.append(f"## {r['title']}\n")
-        md.append(f"**요약:** {r['info']['summary']}\n")
-        md.append("**핵심 개념**")
-        md += [f"- **{c['term']}**: {c['definition']}" for c in r["info"]["concepts"]]
+        md.append(f"> 📝 **요약**  \n> {r['info']['summary']}\n")
+        md.append("### 🔑 핵심 개념\n")
+        md.append("| 용어 | 설명 |\n|---|---|")
+        for c in r["info"]["concepts"]:
+            md.append(f"| **{c['term']}** | {c['definition']} |")
         quiz = r["quiz"]
-        md.append(f"\n### 퀴즈 ({quiz['type']})")
+        md.append(f"\n### ✏️ 퀴즈 ({quiz['type']})\n")
         for i, q in enumerate(quiz["questions"], 1):
-            md.append(f"\n**Q{i}. {q['q']}**")
-            for j, ch in enumerate(q.get("choices", []), 1):
-                md.append(f"   {j}) {ch}")
-            md.append(f"\n<details><summary>정답 보기</summary>\n\n{q['answer']}\n\n{q['explain']}\n</details>")
-        md.append("")
-    md.append("## 복습 일정")
+            md.append(f"**Q{i}. {q['q']}**\n")
+            choices = [_strip_num(c) for c in q.get("choices", [])]
+            for j, ch in enumerate(choices[:4]):
+                md.append(f"- {CIRCLED[j]} {ch}")
+            ans = str(q["answer"])
+            m = re.match(r"\s*(\d)", ans)
+            if choices and m and 1 <= int(m.group(1)) <= min(len(choices), 4):
+                k = int(m.group(1))
+                ans = f"{CIRCLED[k - 1]} {choices[k - 1]}"
+            label = "해설" if choices else "채점 포인트"
+            md.append(
+                f"\n<details><summary>👉 정답 보기</summary>\n\n"
+                f"**정답:** {ans}\n\n**{label}:** {q['explain']}\n\n</details>\n"
+            )
+    md.append("\n---\n")
+    md.append("## 📅 복습 일정\n")
     md += [f"- [ ] {s}" for s in schedule]
     return "\n".join(md)
