@@ -60,15 +60,16 @@ FALLBACK_MODEL=gemini-3.5-flash
 - `FALLBACK_MODEL`: 선택 사항입니다. 기본 모델이 계속 실패할 때 대신 사용합니다.
 
 **실행:**
+| Windows에서 pip 설치 시 긴 경로 오류 | 짧은 경로에 가상환경을 만들어 설치하세요. `python -m venv C:\sw-venv` |
 
 ```bash
-python src/main.py sample/sample_lecture.txt
+C:\sw-venv\Scripts\python.exe src/main.py sample/lecture.txt
 ```
 
 본인의 강의 PDF를 쓰려면 `input/` 폴더를 만들어 넣고 경로만 바꿔서 실행합니다.
 
 ```bash
-python src/main.py input/내강의자료.pdf
+C:\sw-venv\Scripts\python.exe src/main.py "input/컴퓨터사고.pdf
 ```
 
 **결과:** `output/` 폴더에 `<파일이름>_study_note.md`와 `<파일이름>_study_note.html`이 저장되고, HTML은 브라우저에서 자동으로 열립니다. 같은 이름의 입력 파일로 다시 실행하면 이전 결과를 덮어씁니다.
@@ -105,7 +106,6 @@ docs/results/     실행 결과 스크린샷과 예시
 | `503` 또는 `504` 재시도 메시지 | 모델 서버 혼잡입니다. 자동 재시도하며, 계속 실패하면 `MODEL`을 다른 모델로 바꾸세요. |
 | `404 model not found` | 모델명이 틀렸거나 제공이 종료된 경우입니다. AI Studio에서 쓸 수 있는 모델명을 확인하세요. |
 | `429` | 무료 한도 초과입니다. 잠시 기다린 뒤 다시 실행하세요. |
-| Windows에서 pip 설치 시 긴 경로 오류 | 짧은 경로에 가상환경을 만들어 설치하세요. `python -m venv C:\sw-venv` |
 
 ## 9. AI 도구 활용 및 출처
 - 프로젝트 설계와 코드 초안 작성에 Claude(Anthropic)를 활용했습니다.
